@@ -89,6 +89,7 @@ input:focus,button:focus-visible{outline:2px solid var(--lamp);outline-offset:2p
     <canvas id="pv" width="360" height="300"></canvas>
     <button class="btn" id="openShop" type="button" style="width:100%;background:#6b4fd8">المحل: غيّر شكلك</button>
     <button class="btn" id="openSt" type="button" style="width:100%">إحصائياتي</button>
+    <button class="btn" id="openFr" type="button" style="width:100%;background:#2fae66" hidden>صحابي <span id="frOn"></span></button>
   </div>
   <div>
     <label for="nm">اسمك</label>
@@ -145,6 +146,7 @@ input:focus,button:focus-visible{outline:2px solid var(--lamp);outline-offset:2p
     <div id="wl" class="wl"></div>
     <div id="teamBox"><span class="lb">فريقك</span>
     <div class="seg" id="teams"><button class="on" data-t="0" type="button">الأحمر</button><button data-t="1" type="button">الأزرق</button></div></div>
+    <div id="winvBox" hidden><span class="lb">ادعي صحابك</span><div id="winv" class="frl"></div></div>
     <button class="btn" id="wquit" type="button" style="width:100%;margin-top:10px">اخرج</button>
   </div>
   <div id="cfg">
@@ -198,6 +200,13 @@ input:focus,button:focus-visible{outline:2px solid var(--lamp);outline-offset:2p
 .endl div.me{outline:2px solid var(--lamp)}
 .endl i{width:12px;height:12px;border-radius:50%;flex:none}.endl span{flex:1}.endl b{font:400 20px Lalezar,sans-serif}
 #end{z-index:7;background:#10151be6}
+.frc{grid-template-columns:1fr 1.2fr!important;width:min(820px,100%)!important}@media(max-width:620px){.frc{grid-template-columns:1fr!important}}
+.myid{font:400 40px/1.1 Lalezar,Cairo,sans-serif;letter-spacing:6px;color:var(--lamp);text-align:center;background:#0f141a;border-radius:12px;padding:6px;margin-bottom:6px}
+.frl{display:grid;gap:6px;max-height:50vh;overflow:auto}.frl .fi{display:flex;align-items:center;gap:8px;background:#141a21;border-radius:12px;padding:6px 10px}
+.frl .fi i{width:10px;height:10px;border-radius:50%;flex:none;background:#555}.frl .fi i.on{background:#5fd38d}.frl .fi i.rm{background:#ffd36b}.frl .fi i.gm{background:#e5484d}
+.frl .fi span{flex:1;min-width:0;font-weight:700;font-size:14px}.frl .fi small{display:block;font-weight:400;opacity:.7;font-size:11.5px}.frl .fi .btn{min-height:36px;padding:0 10px;font-size:13px}
+#pop{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;background:#1b232c;border:2px solid var(--lamp);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px #000a;max-width:94vw}
+#pop[hidden]{display:none}#pop span{font-weight:700;font-size:14px}#pop .btn{min-height:38px;padding:0 12px}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0 10px}.stg div{background:#141a21;border-radius:12px;padding:8px 12px}.stg b{display:block;font:400 26px Lalezar,sans-serif;color:var(--lamp)}.stg span{font-size:13px;opacity:.8}
 #msg{position:fixed;inset:0;display:none;place-items:center;align-content:end;padding-bottom:22vh;white-space:pre-line;pointer-events:none;z-index:4;font:400 34px Lalezar,Cairo,sans-serif;text-shadow:0 3px 12px #000;text-align:center}
 #toast{position:fixed;top:48px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:6;font-weight:700;font-size:17px;color:var(--lamp);text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s;white-space:nowrap}
@@ -214,6 +223,19 @@ input:focus,button:focus-visible{outline:2px solid var(--lamp);outline-offset:2p
 <button id="rl" class="rb" type="button">ريلود</button><button id="gb" class="rb" type="button">قنبلة 1</button><button id="sb" class="rb" type="button">دخان 1</button><button id="ride" class="rb" type="button" style="background:#2f6fd0cc">اركب</button>
 <canvas id="mm" width="288" height="216" aria-label="الخريطة الصغيرة"></canvas>
 <button id="quit" type="button">خروج</button>
+<div id="fr" class="ov" hidden><div class="card frc">
+  <header><h1>صحابي</h1><span class="coins" id="frSt">مش متصل</span></header>
+  <div>
+    <span class="lb">الآي دي بتاعك</span>
+    <div class="myid" id="myId" dir="ltr">------</div>
+    <div class="row"><button class="btn" id="cpId" type="button" style="flex:1">انسخه</button><button class="btn" id="shId" type="button" style="flex:1;background:#2fae66">ابعته لصاحبك</button></div>
+    <span class="lb">ضيف صاحب بالآي دي بتاعه</span>
+    <div class="row"><input id="addId" dir="ltr" inputmode="numeric" maxlength="6" placeholder="123456"><button class="btn" id="addGo" type="button" style="background:#2f6fd0">ضيف</button></div>
+    <button class="btn" id="closeFr" type="button" style="width:100%;margin-top:10px;background:var(--lamp);color:#1a1405">رجوع</button>
+  </div>
+  <div><span class="lb">الصحاب</span><div id="frL" class="frl"></div></div>
+</div></div>
+<div id="pop" hidden><span id="popT"></span><button class="btn" id="popY" type="button" style="background:#2fae66">ادخل</button><button class="btn" id="popN" type="button">لأ</button></div>
 <div id="stats" class="ov" hidden><div class="card endc">
   <header><h1>إحصائياتي</h1><span class="coins" id="stRank"></span></header>
   <div id="stG" class="stg"></div>
@@ -272,7 +294,7 @@ const SHOP={
  pants:{n:'البنطلون',it:[['جينز',0,'#3a5a8c'],['أسود',0,'#262626'],['رمادي',30,'#6b6f75'],['كاكي',40,'#a08a5a'],['أحمر',60,'#a83232'],['مموّه',120,'#4f5b31']]}
 };
 const CATS=Object.keys(SHOP);
-let save={coins:100,own:{},lk:[0,0,0,0,0,0,0,0],st:null};
+let save={coins:100,own:{},lk:[0,0,0,0,0,0,0,0],st:null,fr:[]};
 try{const s=JSON.parse(localStorage.getItem('hsave')||'null');if(s&&Array.isArray(s.lk))save=Object.assign(save,s)}catch(e){}
 const persist=()=>{try{localStorage.setItem('hsave',JSON.stringify(save))}catch(e){}};
 const cleanLk=a=>CATS.map((c,i)=>{const v=Array.isArray(a)?a[i]|0:0;return v>=0&&v<SHOP[c].it.length?v:0});
@@ -736,11 +758,11 @@ function begin(net,label){
   if(!LAN)try{const el=document.documentElement;const p=el.requestFullscreen&&el.requestFullscreen({navigationUI:'hide'});if(p)p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}
   initAudio();tod=opts('#tod')=='day'?'day':'night';genMap(opts('#map'));M.dur=optv('#dur')*60000;M.kt=optv('#kt');M.start=M.end=0;newMatch(++gameNo,performance.now());started=true;
 }
-let waitTimer=null,wLabel='',wKey='',gameNo=0;
+let waitTimer=null,wLabel='',wKey='',gameNo=0,curRoom='';
 function backToWait(){started=false;M.over=false;document.body.classList.remove('playing');
   ['#hud','#bar','#quit','#net','#sw','#rl','#gb','#sb','#ride','#mm'].forEach(q=>$(q).style.display='none');$('#end').hidden=true;$('#msg').style.display='none';
   bots=[];bullets.length=0;grens.length=0;smokes.length=0;drops.clear();taken.clear();myDrops=[];shots=[];picks=[];pdl=[];others=[];rpos.clear();lastDc.clear();me.al=1;me.h=100;resetKit();
-  for(const k in sticks)delete sticks[k];upd();$('#wait').hidden=false;wKey='';waitTimer=setInterval(waitTick,250);waitTick()}
+  for(const k in sticks)delete sticks[k];upd();$('#wait').hidden=false;wKey='';waitTimer=setInterval(waitTick,250);waitTick();if(window.frState)frState()}
 function npVal(){let v=parseInt($('#np').value,10);if(!(v>=2))v=2;if(v>20)v=20;return v}
 $('#npm').onclick=()=>{$('#np').value=Math.max(2,npVal()-1)};$('#npp').onclick=()=>{$('#np').value=Math.min(20,npVal()+1)};
 document.querySelectorAll('#npq button').forEach(b=>b.onclick=()=>{$('#np').value=b.dataset.v});
@@ -748,7 +770,7 @@ function getCfg(){return{m:mode,mp:opts('#map'),td:opts('#tod'),du:optv('#dur'),
 function applyCfgUI(c){if(!c||typeof c!='object')return;if(['tm','ffa','br'].includes(c.m)&&c.m!==mode){setMode(c.m);if(SOLO())me.t=0}
   const setSeg=(id,v)=>{const b=document.querySelector(id+' button[data-v="'+String(v).replace(/[^a-z0-9]/gi,'')+'"]');if(b&&!b.classList.contains('on'))document.querySelectorAll(id+' button').forEach(x=>x.classList.toggle('on',x==b))};
   setSeg('#map',c.mp);setSeg('#tod',c.td);setSeg('#dur',c.du);setSeg('#kt',c.kt);const n=num(c.np,10);if(n>=2&&n<=20)$('#np').value=n}
-function enterWait(net,label){rm=net;wLabel=label;me.n=$('#nm').value.trim().slice(0,12);$('#lobby').hidden=true;$('#wait').hidden=false;$('#wcode').textContent=label;wKey='';waitTimer=setInterval(waitTick,250);waitTick()}
+function enterWait(net,label){if(!/^أونلاين/.test(label))curRoom='';rm=net;wLabel=label;me.n=$('#nm').value.trim().slice(0,12);$('#lobby').hidden=true;$('#wait').hidden=false;$('#wcode').textContent=label;wKey='';waitTimer=setInterval(waitTick,250);waitTick();if(window.frState){frState();flushInv();renderFr()}}
 function waitTick(){
   if(rm&&rm.closed)rm=null;
   const pl=[];if(rm)for(const p of rm.peers()){if(p.sameTab){myPeer=p.peer;continue}const s=p.presence;if(!s||typeof s.n!='string')continue;pl.push({peer:p.peer,s})}
@@ -763,7 +785,7 @@ function waitTick(){
   for(const e of ent){const d=document.createElement('div');if(e.me)d.className='me';const c=document.createElement('canvas');c.width=128;c.height=116;
     drawChar(c.getContext('2d'),64,64,24,e.lk,0.3,SOLO()?null:TEAMC[e.t],0,'',false,100,0,0,false);
     const n=document.createElement('span');n.textContent=e.n+(e.me?' (إنت)':'');const sm=document.createElement('small');sm.textContent=(e.host?'الهوست':'')+(SOLO()?'':(e.host?' · ':'')+(e.t?'الأزرق':'الأحمر'));d.append(c,n,sm);box.append(d)}}
-function startFromWait(){clearInterval(waitTimer);waitTimer=null;begin(rm,wLabel)}
+function startFromWait(){clearInterval(waitTimer);waitTimer=null;begin(rm,wLabel);if(window.frState)frState()}
 $('#toWait').onclick=()=>{if(started)backToWait()};
 $('#start').onclick=startFromWait;
 $('#wquit').onclick=()=>{try{LAN&&LAN.stop()}catch(e){}try{sessionStorage.setItem('noIntro','1')}catch(e){}location.reload()};
@@ -788,14 +810,56 @@ if(LAN){
     try{const net=await lanNet('ws://'+ip+':8765');enterWait(net,'متوصل بـ '+ip)}catch(e){toast('مش لاقي أوضة على '+ip)}}
   $('#ipGo').onclick=()=>{const ip=$('#ip').value.trim().replace(/[^0-9.]/g,'');if(ip)joinIp(ip)};
   $('#solo').onclick=()=>{if(needName())enterWait(null,'لوحدك ضد البوتات')};
+  // ---------- الصحاب ----------
+  let myId='';try{myId=localStorage.getItem('hid')||''}catch(e){}if(!/^[0-9]{6}$/.test(myId)){myId=String(100000+Math.floor(Math.random()*900000));try{localStorage.setItem('hid',myId)}catch(e){}}
+  if(!Array.isArray(save.fr))save.fr=[];save.fr=save.fr.filter(f=>f&&/^[0-9]{6}$/.test(f.id));
+  const FR={ws:null,ok:false,st:new Map(),retry:null,pendingInv:[]};
+  $('#openFr').hidden=false;$('#myId').textContent=myId;
+  const frSend=o=>{try{if(FR.ws&&FR.ws.readyState==1)FR.ws.send(JSON.stringify(o))}catch(e){}};
+  window.frState=()=>frSend({t:'st',s:started?'game':!$('#wait').hidden&&curRoom?'room':'lobby',room:curRoom||'',name:$('#nm').value.trim().slice(0,12)});
+  function frConnect(){clearTimeout(FR.retry);let ws;try{ws=new WebSocket(srvBase().replace(/^http/,'ws')+'/u')}catch(e){FR.retry=setTimeout(frConnect,15000);return}FR.ws=ws;
+    ws.onopen=()=>{FR.ok=true;frSend({t:'hello',id:myId,name:$('#nm').value.trim().slice(0,12)||'لاعب',friends:save.fr.map(f=>f.id)});frState();renderFr()};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+      if(m.t=='fs'&&Array.isArray(m.list)){for(const f of m.list)if(f&&f.id)FR.st.set(String(f.id),f);renderFr()}
+      else if(m.t=='f'&&m.f&&m.f.id){FR.st.set(String(m.f.id),m.f);const F=save.fr.find(x=>x.id==m.f.id);if(F&&m.f.name&&F.n!==m.f.name){F.n=String(m.f.name).slice(0,12);persist()}renderFr()}
+      else if(m.t=='req'&&m.from&&/^[0-9]{6}$/.test(m.from.id)){const nm=String(m.from.name||'حد').slice(0,12);if(save.fr.some(f=>f.id==m.from.id))return;popup(nm+' ضافك صاحب. تضيفه؟','ضيفه',()=>{addFriend(m.from.id,nm,false)})}
+      else if(m.t=='inv'&&m.from&&m.room){const nm=String(m.from.name||'صاحبك').slice(0,12),room=String(m.room).replace(/[^a-z0-9]/g,'').slice(0,20);popup(nm+' بيعزمك تلعب معاه','ادخل',()=>goRoom(room))}
+      else if(m.t=='nf'){toast(m.what=='inv'?'صاحبك مش فاتح اللعبة دلوقتي':'الآي دي ده مش فاتح دلوقتي، اتضاف وهيبان لما يفتح')}};
+    ws.onclose=()=>{FR.ok=false;FR.st.clear();renderFr();FR.retry=setTimeout(frConnect,15000)};ws.onerror=()=>{}}
+  function addFriend(id,name,notify){id=String(id).replace(/[^0-9]/g,'');if(!/^[0-9]{6}$/.test(id)){toast('الآي دي 6 أرقام');return}if(id==myId){toast('ده الآي دي بتاعك إنت');return}
+    if(!save.fr.some(f=>f.id==id)){save.fr.push({id,n:name||''});persist()}frSend({t:'friends',friends:save.fr.map(f=>f.id)});if(notify!==false)frSend({t:'add',to:id});toast('اتضاف!');renderFr()}
+  function goRoom(room){if(started){try{sessionStorage.setItem('joinRoom',room);sessionStorage.setItem('noIntro','1')}catch(e){}location.reload();return}if(!$('#wait').hidden){clearInterval(waitTimer);waitTimer=null;$('#wait').hidden=true;$('#lobby').hidden=false}
+    $('#fr').hidden=true;joinOnline(room)}
+  function invite(id){if(!curRoom||$('#wait').hidden){FR.pendingInv.push(id);goRoom('f'+myId);return}frSend({t:'inv',to:id,room:curRoom});toast('بعتنا له عزومة')}
+  window.flushInv=()=>{if(!curRoom)return;for(const id of FR.pendingInv.splice(0))frSend({t:'inv',to:id,room:curRoom});};
+  let popCb=null,popT=0;function popup(text,yes,cb){$('#popT').textContent=text;$('#popY').textContent=yes;popCb=cb;$('#pop').hidden=false;clearTimeout(popT);popT=setTimeout(()=>{$('#pop').hidden=true},25000)}
+  $('#popY').onclick=()=>{$('#pop').hidden=true;const f=popCb;popCb=null;if(f)f()};$('#popN').onclick=()=>{$('#pop').hidden=true;popCb=null};
+  function frRow(f,box,inWait){const st=FR.st.get(f.id)||{st:'off'},d=document.createElement('div');d.className='fi';const dot=document.createElement('i');dot.className=st.st=='lobby'?'on':st.st=='room'?'rm':st.st=='game'?'gm':'';
+    const sp=document.createElement('span');sp.textContent=(st.name||f.n||'صاحب')+' ';const sm=document.createElement('small');sm.textContent=f.id+' · '+(st.st=='lobby'?'فاتح اللعبة':st.st=='room'?'في أوضة':st.st=='game'?'بيلعب':'مش فاتح');sp.append(sm);d.append(dot,sp);
+    if(st.st&&st.st!='off'){if(!inWait&&st.room&&st.st!='lobby'){const j=document.createElement('button');j.className='btn';j.type='button';j.textContent='ادخل معاه';j.onclick=()=>goRoom(st.room);d.append(j)}
+      if(!(inWait&&st.room===curRoom)){const iv=document.createElement('button');iv.className='btn';iv.type='button';iv.style.background='#2fae66';iv.textContent='ادعيه';iv.onclick=()=>invite(f.id);d.append(iv)}}
+    if(!inWait){const rm2=document.createElement('button');rm2.className='btn';rm2.type='button';rm2.textContent='×';rm2.setAttribute('aria-label','امسحه');rm2.onclick=()=>{save.fr=save.fr.filter(x=>x.id!==f.id);persist();frSend({t:'friends',friends:save.fr.map(x=>x.id)});renderFr()};d.append(rm2)}
+    box.append(d)}
+  window.renderFr=()=>{$('#frSt').textContent=FR.ok?'متصل':'مش متصل بالسيرفر';const on=save.fr.filter(f=>{const s2=FR.st.get(f.id);return s2&&s2.st&&s2.st!='off'}).length;$('#frOn').textContent=on?'('+on+' فاتحين)':'';
+    const L=$('#frL');L.textContent='';const sorted=[...save.fr].sort((a,b)=>((FR.st.get(b.id)||{}).st!='off'&&(FR.st.get(b.id)||{}).st?1:0)-((FR.st.get(a.id)||{}).st!='off'&&(FR.st.get(a.id)||{}).st?1:0));
+    if(!sorted.length){const p=document.createElement('p');p.className='note';p.textContent='لسه مفيش صحاب. ابعت الآي دي بتاعك لصاحبك، أو ضيف الآي دي بتاعه.';L.append(p)}for(const f of sorted)frRow(f,L,false);
+    const W=$('#winv');W.textContent='';const onl=save.fr.filter(f=>{const s2=FR.st.get(f.id);return s2&&s2.st&&s2.st!='off'});$('#winvBox').hidden=!(curRoom&&onl.length);for(const f of onl)frRow(f,W,true)};
+  $('#openFr').onclick=()=>{$('#fr').hidden=false;renderFr()};$('#closeFr').onclick=()=>{$('#fr').hidden=true};
+  $('#addGo').onclick=()=>{addFriend($('#addId').value,'',true);$('#addId').value=''};
+  $('#cpId').onclick=()=>{let ok=false;try{if(LAN.copy){LAN.copy(myId);ok=true}}catch(e){}if(!ok)try{navigator.clipboard.writeText(myId);ok=true}catch(e){}toast(ok?'اتنسخ: '+myId:'الآي دي: '+myId)};
+  $('#shId').onclick=()=>{const t='ضيفني في حرب الحارة! الآي دي بتاعي: '+myId+'\nنزّل اللعبة: https://github.com/mohamedayman1657-ux/harah-game/releases/latest/download/HarbElHara.apk';try{if(LAN.share){LAN.share(t);return}}catch(e){}$('#cpId').click()};
+  $('#nm').addEventListener('change',()=>frState());
+  setTimeout(frConnect,0);
+  try{const jr=sessionStorage.getItem('joinRoom');if(jr){sessionStorage.removeItem('joinRoom');setTimeout(()=>{if($('#nm').value.trim())joinOnline(jr)},300)}}catch(e){}
   const DEF_SRV='https://harb-el-hara.onrender.com';
+  window.srvBase=()=>{let base=($('#srv').value||DEF_SRV).trim().replace(/\/+$/,'');if(!/^https?:\/\//.test(base))base='https://'+base;try{localStorage.setItem('srv',base)}catch(e){}return base};
   try{$('#srv').value=localStorage.getItem('srv')||DEF_SRV;$('#oc').value=localStorage.getItem('hc')||''}catch(e){$('#srv').value=DEF_SRV}
-  $('#ocGo').onclick=async()=>{if(!needName())return;const code=$('#oc').value.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20)||'family';
-    let base=$('#srv').value.trim().replace(/\/+$/,'');if(!/^https?:\/\//.test(base))base='https://'+base;
-    try{localStorage.setItem('srv',base);localStorage.setItem('hc',code)}catch(e){}
-    const url=base.replace(/^http/,'ws')+'/r/'+code,b=$('#ocGo');b.disabled=true;
+  $('#ocGo').onclick=()=>joinOnline($('#oc').value);
+  window.joinOnline=async(codeIn)=>{if(!needName())return;const code=String(codeIn||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20)||'family';
+    const base=srvBase();try{localStorage.setItem('hc',code)}catch(e){}
+    const url=base.replace(/^http/,'ws')+'/r/'+code,b=$('#ocGo');b.disabled=true;curRoom=code;
     // السيرفر المجاني بينام لو محدش لعب ربع ساعة، وبياخد حوالي دقيقة يصحى
-    for(let i=0;i<7;i++){b.textContent=i?'بنصحّي السيرفر...':'بنوصّل...';try{const net=await lanNet(url,12000);b.disabled=false;b.textContent='ادخل';enterWait(net,'أونلاين: '+code);return}catch(e){await new Promise(r=>setTimeout(r,2000))}}
+    for(let i=0;i<7;i++){b.textContent=i?'بنصحّي السيرفر...':'بنوصّل...';try{const net=await lanNet(url,12000);b.disabled=false;b.textContent='ادخل';enterWait(net,'أونلاين: '+code);frState();return}catch(e){await new Promise(r=>setTimeout(r,2000))}}
     b.disabled=false;b.textContent='ادخل';toast('مش عارف أوصل للسيرفر، اتأكد إن النت شغال')};
   $('#rooms').addEventListener('click',e=>{const b=e.target.closest('button');if(b)joinIp(b.dataset.ip,b.dataset.m)});
   let lastRooms='';
