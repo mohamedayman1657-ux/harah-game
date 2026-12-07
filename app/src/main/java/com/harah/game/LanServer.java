@@ -60,7 +60,7 @@ public class LanServer {
         running = true;
         String safeName = name.replace("|", " ");
         if (safeName.length() > 12) safeName = safeName.substring(0, 12);
-        beacon = "HARAH1|" + safeName + "|" + ("ffa".equals(mode) ? "ffa" : "tm") + "|" + PORT;
+        beacon = "HARAH1|" + safeName + "|" + ("ffa".equals(mode) || "br".equals(mode) ? mode : "tm") + "|" + PORT;
         new Thread(this::acceptLoop, "harah-accept").start();
         new Thread(this::beaconLoop, "harah-beacon").start();
     }
