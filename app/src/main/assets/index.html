@@ -669,6 +669,38 @@ function hue(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;retu
 const ringOf=o=>SOLO()?'hsl('+hue(o.ok)+' 80% 60%)':TEAMC[o.t];
 const botLk=id=>[id%4,id%7,(id*3)%8,(id*2+1)%6,(id*2)%10,(id*3)%8,id%4,(id*5)%6];
 // ---------- الشبكة: أوضة Claude أو واي فاي ----------
+// ---------- أونلاين من غير سيرفر خاص: بروكر MQTT عام ----------
+const MQP='hh7k2/';
+function mqttConn(url,clientId,will){return new Promise((res,rej)=>{
+  let ws;try{ws=new WebSocket(url,['mqtt'])}catch(e){rej(e);return}ws.binaryType='arraybuffer';
+  const enc=new TextEncoder(),dec=new TextDecoder(),str=x=>{const b=enc.encode(x);return[b.length>>8,b.length&255,...b]};
+  const len=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o};
+  const pkt=(h,body)=>{const L=len(body.length),u=new Uint8Array(1+L.length+body.length);u[0]=h;u.set(L,1);u.set(body,1+L.length);return u};
+  let buf=new Uint8Array(0),pid=1,ping=null,opened=false;const hs=[];
+  const C={closed:false,onclose:null,
+    pub(t,x,ret){if(ws.readyState!==1)return;const p=enc.encode(x),tb=str(t),b=new Uint8Array(tb.length+p.length);b.set(tb);b.set(p,tb.length);try{ws.send(pkt(0x30|(ret?1:0),b))}catch(e){}},
+    sub(t){if(ws.readyState!==1)return;pid=(pid%65000)+1;try{ws.send(pkt(0x82,[pid>>8,pid&255,...str(t),0]))}catch(e){}},
+    on(f){hs.push(f)},close(){try{ws.send(new Uint8Array([0xe0,0]))}catch(e){}try{ws.close()}catch(e){}}};
+  const to=setTimeout(()=>{if(!opened){try{ws.close()}catch(e){}rej(new Error('timeout'))}},10000);
+  ws.onopen=()=>{let flags=0x02;const pl=[...str(clientId)];if(will){flags|=0x04|(will.retain?0x20:0);pl.push(...str(will.topic),...str(will.payload))}ws.send(pkt(0x10,[...str('MQTT'),4,flags,0,30,...pl]))};
+  ws.onmessage=e=>{const d=new Uint8Array(e.data),nb=new Uint8Array(buf.length+d.length);nb.set(buf);nb.set(d,buf.length);buf=nb;
+    while(buf.length>=2){let mul=1,val=0,i=1,b;do{if(i>=buf.length)return;b=buf[i++];val+=(b&127)*mul;mul*=128}while(b&128);
+      if(buf.length<i+val)return;const h=buf[0],type=h>>4,body=buf.slice(i,i+val);buf=buf.slice(i+val);
+      if(type==2){clearTimeout(to);if(body[1]!==0){rej(new Error('refused'));try{ws.close()}catch(_){}return}opened=true;ping=setInterval(()=>{try{ws.send(new Uint8Array([0xc0,0]))}catch(_){}},20000);res(C)}
+      else if(type==3){const tl=(body[0]<<8)|body[1],topic=dec.decode(body.subarray(2,2+tl)),q=(h>>1)&3,msg=dec.decode(body.subarray(2+tl+(q?2:0)));for(const f of hs)try{f(topic,msg)}catch(_){}}}};
+  ws.onclose=()=>{C.closed=true;clearInterval(ping);clearTimeout(to);if(!opened)rej(new Error('closed'));if(C.onclose)C.onclose()};ws.onerror=()=>{};
+})}
+async function mqttRoom(url,code){
+  const cid='t'+Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,6),base=MQP+'r/'+code+'/';
+  const c=await mqttConn(url,'hh'+cid,{topic:base+'g/'+cid,payload:'1',retain:false});
+  const map=new Map();let list=[],last=0,pend=null,tmr=null;
+  const rebuild=()=>{const now=Date.now();for(const[k,v]of map)if(now-v.t>7000)map.delete(k);list=[{peer:cid,sameTab:true,presence:{}},...[...map].map(([k,v])=>({peer:k,sameTab:false,presence:v.p}))]};
+  c.on((t,m)=>{if(!t.startsWith(base))return;const rest=t.slice(base.length),[kind,id]=rest.split('/');if(!id||id===cid)return;
+    if(kind=='p'){let p;try{p=JSON.parse(m)}catch(_){return}if(p&&typeof p=='object'){map.set(id,{p,t:Date.now()});rebuild()}}else if(kind=='g'){map.delete(id);rebuild()}});
+  c.sub(base+'#');rebuild();setInterval(rebuild,1500);
+  const send=()=>{tmr=null;if(pend){last=Date.now();c.pub(base+'p/'+cid,pend,false);pend=null}};
+  const n={get closed(){return c.closed},peers:()=>list,presence:o=>{pend=JSON.stringify(o);if(!tmr){const w=Math.max(0,90-(Date.now()-last));tmr=setTimeout(send,w)}return Promise.resolve()},leave(){c.close()}};
+  return n}
 function lanNet(url,tmo){return new Promise((res,rej)=>{
   let ws;try{ws=new WebSocket(url)}catch(e){rej(e);return}
   const map=new Map();let you=null,list=[];const rebuild=()=>{list=[...map].map(([id,p])=>({peer:'p'+String(id).padStart(4,'0'),sameTab:id===you,presence:p}))};
@@ -815,20 +847,36 @@ if(LAN){
   if(!Array.isArray(save.fr))save.fr=[];save.fr=save.fr.filter(f=>f&&/^[0-9]{6}$/.test(f.id));
   const FR={ws:null,ok:false,st:new Map(),retry:null,pendingInv:[]};
   $('#openFr').hidden=false;$('#myId').textContent=myId;
-  const frSend=o=>{try{if(FR.ws&&FR.ws.readyState==1)FR.ws.send(JSON.stringify(o))}catch(e){}};
+  let FQ=null;const myStatus=()=>({id:myId,name:$('#nm').value.trim().slice(0,12)||'لاعب',st:started?'game':!$('#wait').hidden&&curRoom?'room':'lobby',room:curRoom||''});
+  const frSend=o=>{try{
+    if(FQ){if(FQ.closed)return;const me2=myStatus();
+      if(o.t=='hello'||o.t=='st'){FQ.pub(MQP+'u/'+myId,JSON.stringify(me2),true);if(o.t=='hello')for(const f of save.fr)FQ.sub(MQP+'u/'+f.id)}
+      else if(o.t=='friends'){for(const id of o.friends||[])FQ.sub(MQP+'u/'+id)}
+      else if(o.t=='add')FQ.pub(MQP+'i/'+o.to,JSON.stringify({t:'req',from:me2}),false);
+      else if(o.t=='inv'){const fs=FR.st.get(String(o.to));if(!fs||fs.st=='off'){toast('صاحبك مش فاتح اللعبة دلوقتي');return}FQ.pub(MQP+'i/'+o.to,JSON.stringify({t:'inv',from:me2,room:o.room}),false)}
+      return}
+    if(FR.ws&&FR.ws.readyState==1)FR.ws.send(JSON.stringify(o))}catch(e){}};
   window.frState=()=>frSend({t:'st',s:started?'game':!$('#wait').hidden&&curRoom?'room':'lobby',room:curRoom||'',name:$('#nm').value.trim().slice(0,12)});
-  function frConnect(){clearTimeout(FR.retry);let ws;try{ws=new WebSocket(srvBase().replace(/^http/,'ws')+'/u')}catch(e){FR.retry=setTimeout(frConnect,15000);return}FR.ws=ws;
-    ws.onopen=()=>{FR.ok=true;frSend({t:'hello',id:myId,name:$('#nm').value.trim().slice(0,12)||'لاعب',friends:save.fr.map(f=>f.id)});frState();renderFr()};
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+  function frHandle(m){
       if(m.t=='fs'&&Array.isArray(m.list)){for(const f of m.list)if(f&&f.id)FR.st.set(String(f.id),f);renderFr()}
       else if(m.t=='f'&&m.f&&m.f.id){FR.st.set(String(m.f.id),m.f);const F=save.fr.find(x=>x.id==m.f.id);if(F&&m.f.name&&F.n!==m.f.name){F.n=String(m.f.name).slice(0,12);persist()}renderFr()}
       else if(m.t=='req'&&m.from&&/^[0-9]{6}$/.test(m.from.id)){const nm=String(m.from.name||'حد').slice(0,12);if(save.fr.some(f=>f.id==m.from.id))return;popup(nm+' ضافك صاحب. تضيفه؟','ضيفه',()=>{addFriend(m.from.id,nm,false)})}
       else if(m.t=='inv'&&m.from&&m.room){const nm=String(m.from.name||'صاحبك').slice(0,12),room=String(m.room).replace(/[^a-z0-9]/g,'').slice(0,20);popup(nm+' بيعزمك تلعب معاه','ادخل',()=>goRoom(room))}
-      else if(m.t=='nf'){toast(m.what=='inv'?'صاحبك مش فاتح اللعبة دلوقتي':'الآي دي ده مش فاتح دلوقتي، اتضاف وهيبان لما يفتح')}};
+      else if(m.t=='nf'){toast(m.what=='inv'?'صاحبك مش فاتح اللعبة دلوقتي':'الآي دي ده مش فاتح دلوقتي، اتضاف وهيبان لما يفتح')}}
+  async function frConnect(){clearTimeout(FR.retry);const base=srvBase();
+    if(isMq(base)){try{FQ=await mqttConn(base,'hhf'+myId+Math.random().toString(36).slice(2,6),{topic:MQP+'u/'+myId,payload:JSON.stringify({id:myId,st:'off'}),retain:true})}catch(e){FQ=null;FR.retry=setTimeout(frConnect,15000);return}
+      FQ.on((t,msg)=>{let m;try{m=JSON.parse(msg)}catch(_){return}if(!m||typeof m!='object')return;
+        if(t.startsWith(MQP+'u/')){const id=t.slice(MQP.length+2);if(id===myId||!/^[0-9]{6}$/.test(id))return;frHandle({t:'f',f:{id,name:String(m.name||'').slice(0,12),st:['lobby','room','game'].includes(m.st)?m.st:'off',room:String(m.room||'').replace(/[^a-z0-9]/g,'').slice(0,20)}})}
+        else if(t===MQP+'i/'+myId&&(m.t=='req'||m.t=='inv'))frHandle(m)});
+      FQ.onclose=()=>{FR.ok=false;FR.st.clear();renderFr();FQ=null;FR.retry=setTimeout(frConnect,15000)};
+      FQ.sub(MQP+'i/'+myId);FR.ok=true;frSend({t:'hello'});renderFr();return}
+    let ws;try{ws=new WebSocket(base.replace(/^http/,'ws')+'/u')}catch(e){FR.retry=setTimeout(frConnect,15000);return}FR.ws=ws;
+    ws.onopen=()=>{FR.ok=true;frSend({t:'hello',id:myId,name:$('#nm').value.trim().slice(0,12)||'لاعب',friends:save.fr.map(f=>f.id)});frState();renderFr()};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}frHandle(m)};
     ws.onclose=()=>{FR.ok=false;FR.st.clear();renderFr();FR.retry=setTimeout(frConnect,15000)};ws.onerror=()=>{}}
   function addFriend(id,name,notify){id=String(id).replace(/[^0-9]/g,'');if(!/^[0-9]{6}$/.test(id)){toast('الآي دي 6 أرقام');return}if(id==myId){toast('ده الآي دي بتاعك إنت');return}
     if(!save.fr.some(f=>f.id==id)){save.fr.push({id,n:name||''});persist()}frSend({t:'friends',friends:save.fr.map(f=>f.id)});if(notify!==false)frSend({t:'add',to:id});toast('اتضاف!');renderFr()}
-  function goRoom(room){if(started){try{sessionStorage.setItem('joinRoom',room);sessionStorage.setItem('noIntro','1')}catch(e){}location.reload();return}if(!$('#wait').hidden){clearInterval(waitTimer);waitTimer=null;$('#wait').hidden=true;$('#lobby').hidden=false}
+  function goRoom(room){try{rm&&rm.leave&&rm.leave()}catch(e){}if(started){try{sessionStorage.setItem('joinRoom',room);sessionStorage.setItem('noIntro','1')}catch(e){}location.reload();return}if(!$('#wait').hidden){clearInterval(waitTimer);waitTimer=null;$('#wait').hidden=true;$('#lobby').hidden=false}
     $('#fr').hidden=true;joinOnline(room)}
   function invite(id){if(!curRoom||$('#wait').hidden){FR.pendingInv.push(id);goRoom('f'+myId);return}frSend({t:'inv',to:id,room:curRoom});toast('بعتنا له عزومة')}
   window.flushInv=()=>{if(!curRoom)return;for(const id of FR.pendingInv.splice(0))frSend({t:'inv',to:id,room:curRoom});};
@@ -851,15 +899,16 @@ if(LAN){
   $('#nm').addEventListener('change',()=>frState());
   setTimeout(frConnect,0);
   try{const jr=sessionStorage.getItem('joinRoom');if(jr){sessionStorage.removeItem('joinRoom');setTimeout(()=>{if($('#nm').value.trim())joinOnline(jr)},300)}}catch(e){}
-  const DEF_SRV='https://harb-el-hara.onrender.com';
-  window.srvBase=()=>{let base=($('#srv').value||DEF_SRV).trim().replace(/\/+$/,'');if(!/^https?:\/\//.test(base))base='https://'+base;try{localStorage.setItem('srv',base)}catch(e){}return base};
-  try{$('#srv').value=localStorage.getItem('srv')||DEF_SRV;$('#oc').value=localStorage.getItem('hc')||''}catch(e){$('#srv').value=DEF_SRV}
+  const DEF_SRV='wss://broker.emqx.io:8084/mqtt';
+  window.srvBase=()=>{let base=($('#srv').value||DEF_SRV).trim().replace(/\/+$/,'');if(!/^(https?|wss?):\/\//.test(base))base='https://'+base;try{localStorage.setItem('srv',base)}catch(e){}return base};
+  window.isMq=u=>/\/mqtt$/.test(u);
+  try{let sv=localStorage.getItem('srv');if(!sv||/onrender\.com/.test(sv))sv=DEF_SRV;$('#srv').value=sv;$('#oc').value=localStorage.getItem('hc')||''}catch(e){$('#srv').value=DEF_SRV}
   $('#ocGo').onclick=()=>joinOnline($('#oc').value);
   window.joinOnline=async(codeIn)=>{if(!needName())return;const code=String(codeIn||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20)||'family';
     const base=srvBase();try{localStorage.setItem('hc',code)}catch(e){}
-    const url=base.replace(/^http/,'ws')+'/r/'+code,b=$('#ocGo');b.disabled=true;curRoom=code;
+    const url=base.replace(/^http/,'ws')+'/r/'+code,b=$('#ocGo');b.disabled=true;curRoom=code;const mq=isMq(base);
     // السيرفر المجاني بينام لو محدش لعب ربع ساعة، وبياخد حوالي دقيقة يصحى
-    for(let i=0;i<7;i++){b.textContent=i?'بنصحّي السيرفر...':'بنوصّل...';try{const net=await lanNet(url,12000);b.disabled=false;b.textContent='ادخل';enterWait(net,'أونلاين: '+code);frState();return}catch(e){await new Promise(r=>setTimeout(r,2000))}}
+    for(let i=0;i<7;i++){b.textContent=i?(mq?'بنحاول تاني...':'بنصحّي السيرفر...'):'بنوصّل...';try{const net=mq?await mqttRoom(base,code):await lanNet(url,12000);b.disabled=false;b.textContent='ادخل';enterWait(net,'أونلاين: '+code);frState();return}catch(e){await new Promise(r=>setTimeout(r,2000))}}
     b.disabled=false;b.textContent='ادخل';toast('مش عارف أوصل للسيرفر، اتأكد إن النت شغال')};
   $('#rooms').addEventListener('click',e=>{const b=e.target.closest('button');if(b)joinIp(b.dataset.ip,b.dataset.m)});
   let lastRooms='';
