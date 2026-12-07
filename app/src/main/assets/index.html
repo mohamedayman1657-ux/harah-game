@@ -265,7 +265,7 @@ body.editing .rb,body.editing .fb,body.editing #sw{display:block!important;z-ind
   <div class="sl"><label for="mus">الموسيقى <b id="musV"></b></label><input id="mus" type="range" min="0" max="100" step="5"></div>
   <div class="sl"><label for="bsz">حجم الزراير <b id="bszV"></b></label><input id="bsz" type="range" min="70" max="150" step="5"></div>
   <div class="sl"><label for="bop">وضوح الزراير <b id="bopV"></b></label><input id="bop" type="range" min="30" max="100" step="5"></div>
-  <span class="lb">المنظور</span><div class="seg" id="view"><button data-v="1" type="button">من ورا اللاعب (3D)</button><button data-v="0" type="button">من فوق</button></div>
+  <span class="lb">المنظور</span><div class="seg" id="view"><button data-v="0" type="button">من فوق</button><button data-v="1" type="button">من ورا اللاعب (3D)</button></div>
   <button class="btn" id="editL" type="button" style="width:100%;background:#2f6fd0">حرّك الزراير بإيدك</button>
   <button class="btn" id="resetL" type="button" style="width:100%">رجّع الزراير زي الأول</button>
   <p class="note">بيك يمين وبيك شمال: بتميل بجسمك وتبص من جنب الحيطة وتضرب من غير ما تطلع كلك.</p>
@@ -1097,7 +1097,7 @@ function waitTick(){
     drawChar(c.getContext('2d'),64,64,24,e.lk,0.3,SOLO()?null:TEAMC[e.t],0,'',false,100,0,0,false);
     const n=document.createElement('span');n.textContent=e.n+(e.me?' (إنت)':'');const sm=document.createElement('small');sm.textContent=(e.host?'الهوست':'')+(SOLO()?'':(e.host?' · ':'')+(SQUAD()?'سكواد ':'')+TNAMES[e.t|0]);d.append(c,n,sm);box.append(d)}}
 function startFromWait(){clearInterval(waitTimer);waitTimer=null;begin(rm,wLabel);if(window.frState)frState()}
-function viewSeg(){document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',(b.dataset.v=='1')===(save.set.v3!==false)))}
+function viewSeg(){document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',(b.dataset.v=='1')===(save.set.v3===true)))}
 document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{save.set.v3=b.dataset.v=='1';persist();viewSeg()});
 function openSet(){viewSeg();$('#set').hidden=false;for(const[k,id]of[['sfx','#sfx'],['mus','#mus'],['bs','#bsz'],['bo','#bop']]){$(id).value=save.set[k];$(id+'V').textContent=save.set[k]+'%'}}
 for(const[k,id]of[['sfx','#sfx'],['mus','#mus'],['bs','#bsz'],['bo','#bop']])$(id).addEventListener('input',()=>{save.set[k]=+$(id).value;$(id+'V').textContent=save.set[k]+'%';persist();if(k=='mus'&&save.set.mus>0)initAudio();if(k=='bs'||k=='bo')applyLay()});
@@ -1787,7 +1787,7 @@ function drawFP(z,now){const P=leanPt(me),fov=fovZ(z),night=tod=='night',C=FPC[m
   cx.fillStyle='#ffd36b';cx.font='700 14px Cairo,sans-serif';cx.textAlign='center';cx.fillText(z+'x',X,Y+r-16);
   for(const f of flashes)if(f===flashes[flashes.length-1]&&now-f.t<60&&Math.hypot(f.x-P.x,f.y-P.y)<1){cx.fillStyle='rgba(255,210,120,.18)';cx.fillRect(0,0,VW,VH)}}
 // ---------- المنظور 3D: الكاميرا ورا اللاعب زي ببجي ----------
-const V3=()=>save.set.v3!==false&&!!window.THREE&&!R3fail;
+const V3=()=>save.set.v3===true&&!!window.THREE&&!R3fail;
 let R3=null,R3fail=false,camYaw=0,camPitch=.18,r3Key='',r3Roof=-9;
 const FH=3;// ارتفاع الدور بالمتر
 function r3Init(){if(R3)return R3;try{const T=THREE,gl=document.createElement('canvas');gl.id='gl';gl.style.cssText='position:fixed;inset:0;width:100%;height:100%;display:none;z-index:0';cv.parentNode.insertBefore(gl,cv);
