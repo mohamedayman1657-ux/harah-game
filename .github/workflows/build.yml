@@ -32,3 +32,10 @@ jobs:
           name: حرب الحارة ${{ github.run_number }}
           body: نزّل ملف HarbElHara.apk على الموبايل وثبّته.
           files: HarbElHara.apk
+      - name: Delete old releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for t in $(gh release list -R "${{ github.repository }}" -L 200 --json tagName -q '.[].tagName'); do
+            if [ "$t" != "v${{ github.run_number }}" ]; then gh release delete "$t" -R "${{ github.repository }}" --yes --cleanup-tag; fi
+          done

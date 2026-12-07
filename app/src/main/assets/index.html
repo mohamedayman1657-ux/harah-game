@@ -555,7 +555,7 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 const MAPS={street:'الشارع',garden:'الجنينة',indoor:'جوه البيت',market:'السوق',warehouse:'المخزن',desert:'الصحرا',arena:'الأرينا'};
 let mapKind='street',tod='night',g=[],loot=[],spawns=[[],[],[]],floors=[],lamps=[],objs=[],room=[],pathm=[],LI=[],wasCut=false,dk=null,groundC=null;
 let BT=32;let smokes=[],vehicles=[],mmBase=null;
-let HS=[],hidG=new Int16Array(MW*MH).fill(-1),UP=new Uint8Array(MW*MH),UPH=new Int16Array(MW*MH).fill(-1),UPX=new Uint8Array(MW*MH),ARN={X0:0,X1:0,Y0:0,Y1:0},arcLoot=[],floorsOut=[];
+let UPC=[],HS=[],hidG=new Int16Array(MW*MH).fill(-1),UP=new Uint8Array(MW*MH),UPH=new Int16Array(MW*MH).fill(-1),UPX=new Uint8Array(MW*MH),ARN={X0:0,X1:0,Y0:0,Y1:0},arcLoot=[],floorsOut=[];
 // 0 أرض، 1 حيطة، 2 حاجة واطية (بتوقف الرصاص مش النظر)، 3 أرضية بيت، 4 حاجة عالية (شجر/سور/دولاب)، 5 مية
 const cell=(x,y)=>{x=Math.floor(x);y=Math.floor(y);return(x<0||y<0||x>=MW||y>=MH)?1:g[y][x]};
 const solid=(x,y)=>{const v=cell(x,y);return v==1||v==2||v==4||v==5||v==6};
@@ -691,6 +691,7 @@ function genMap(kind){
     for(const[sd,bx,by,bw,bh]of op){let ok=true;for(let yy=by;yy<by+bh&&ok;yy++)for(let xx=bx;xx<bx+bw;xx++){if(xx<1||yy<1||xx>MW-2||yy>MH-2||hidG[yy*MW+xx]>=0||UPH[yy*MW+xx]>=0){ok=false;break}}
       if(!ok)continue;H.bal={sd,x:bx,y:by,w:bw,h:bh};for(let yy=by;yy<by+bh;yy++)for(let xx=bx;xx<bx+bw;xx++){const i=yy*MW+xx;UP[i]=3;UPH[i]=H.id;UPX[i]=1}
       const hz=sd=='s'||sd=='n',dx=hz?x+(w>>1):sd=='e'?x+w-1:x,dy=hz?(sd=='s'?y+h-1:y):y+(h>>1);UP[dy*MW+dx]=3;if(hz)UP[dy*MW+dx-1]=3;else UP[(dy-1)*MW+dx]=3;break}}
+  UPC=[];for(let i=0;i<MW*MH;i++)if(UP[i]==3)UPC.push([i%MW,(i/MW)|0]);
   // أماكن السلاح
   const fl=[];for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++)if(!solid(x,y))fl.push([x,y]);
   const spots=[];for(let i=0;i<4000&&spots.length<K(18);i++){const[x,y]=fl[ri(fl.length)];if(spots.some(s=>Math.hypot(s[0]-x,s[1]-y)<5))continue;spots.push([x,y])}
@@ -866,6 +867,13 @@ function canSee(a,b,R){if(Math.hypot(b.x-a.x,b.y-a.y)>R)return false;const la=a.
   if(!la)return expAt(b.x,b.y)&&hidAt(a.x,a.y)<0;
   return hidAt(b.x,b.y)<0}
 const levelHit=(b,v)=>{if(v.ph&&v.ph!='p')return false;const lb=b.lv|0,lv=v.lv|0;if(lb==lv)return true;if((onStair(v)||onStair(b))&&uphAt(v.x,v.y)>=0&&uphAt(v.x,v.y)===uphAt(b.x,b.y))return true;return lv?expAt(v.x,v.y):hidAt(v.x,v.y)<0};
+// طريق بين الدورين: البوت بيطلع وينزل السلم زي اللاعب
+function bfs2(o,tx,ty,tl){const N=MW*MH,sx=o.x|0,sy=o.y|0,sl=o.lv|0;tx|=0;ty|=0;tl=tl|0;const prev=new Int32Array(N*2).fill(-1),s=sl*N+sy*MW+sx,T=tl*N+ty*MW+tx,q=[s];prev[s]=s;
+  const ok=(l,x,y)=>{if(l){const u=UP[y*MW+x];return u==3||u==6}return!solid(x,y)};
+  for(let qi=0;qi<q.length;qi++){const c=q[qi];if(c==T)break;const l=c>=N?1:0,r=c-l*N,x=r%MW,y=(r/MW)|0;
+    for(const[dx,dy]of N4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const ni=l*N+ny*MW+nx;if(prev[ni]<0&&ok(l,nx,ny)){prev[ni]=c;q.push(ni)}}
+    if(UP[r]==6){const H=HS[UPH[r]];if(H&&H.st){const S=H.st,i=(x-S.x)*S.dx+(y-S.y)*S.dy,ni=(1-l)*N+r;if(((!l&&i==0)||(l&&i==2))&&prev[ni]<0){prev[ni]=c;q.push(ni)}}}}
+  if(prev[T]<0)return[];const p=[];for(let c=T;c!=prev[c];c=prev[c]){const l=c>=N?1:0,r=c-l*N;p.push([r%MW+.5,((r/MW)|0)+.5,l])}return p.reverse()}
 const foe=(a,b)=>SOLO()?a.ok!==b.ok:a.t!==b.t;
 const bulletHits=(b,v)=>SOLO()?b.o!==v.ok:b.t!==v.t;
 function hue(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%360}
@@ -983,7 +991,7 @@ function zone(now){if(!BIG()||!started)return null;const dur=M.dur/1000,e=elS(no
 function boomAt(x,y,o,t,rad,dmg,now,selfHurt,locals,lv){booms.push({x,y,t:now});const dd=Math.hypot(x-me.x,y-me.y);bang(-1,dd);if(dd<8)shake=Math.max(shake,(8-dd)*2.2);
   for(const v of locals){const d=Math.hypot(v.x-x,v.y-y);if(!v.al||d>=rad)continue;const isSelf=v.ok===o;if(isSelf&&!selfHurt)continue;if(!isSelf&&!SOLO()&&v.t===t)continue;if(!levelHit({lv},v))continue;
     let blocked=false;const n=Math.ceil(d/.2);for(let i=1;i<n;i++){if(wallAt(x+(v.x-x)*i/n,y+(v.y-y)*i/n)){blocked=true;break}}if(blocked)continue;
-    if(hurt(v,Math.round(dmg*(1-d/(rad+.4))),o,now)&&v==me)toast('اتفجرت!')}}
+    if(hurt(v,Math.round(dmg*(1-d/(rad+.4))*(String(o).includes('/')?.6:1)),o,now)&&v==me)toast('اتفجرت!')}}
 function onDeath(v,now){
   if(v===me){save.st.d++;streak=0;persist();me.heal=null;me.ads=0;$('#bagP').hidden=true;if(me.car!=null){const V=vehicles[me.car];if(V)V.drv=null;me.car=null}me.rl=0;
     if(BIG()){for(const S of me.ws)if(S)dropItems([['w'+S.w,S.mag]]);const c=Object.entries(me.inv).filter(([k,n])=>n>0);if(me.hm)c.push(['h'+me.hm,1]);if(me.vl)c.push(['v'+me.vl,1]);if(me.bg)c.push(['b'+me.bg,1]);if(me.sco)c.push(['sc'+me.sco,1]);if(me.mel!==FIST)c.push(['w'+me.mel,1]);if(c.length)dropItems(c,me.x+.35,me.y+.25)}
@@ -1287,25 +1295,25 @@ function botThink(b,dt,now,targets){
   let best=null,bd=9;for(const e of targets){if(!e.al||!foe(b,e)||(e.ph&&e.ph!='p'))continue;const d=Math.hypot(e.x-b.x,e.y-b.y);if(d<(e.po==1?6:bd)&&d<bd&&canSee(b,e,9)){bd=d;best=e}}
   const mel=WP[b.w].melee;if(mel&&best&&bd>(BIG()?1.8:4.5))best=null;
   b.rv='';if(SQUAD()&&(!best||bd>5)){const kd=targets.filter(e=>e!==b&&e.al&&e.kn&&e.t===b.t).sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y))[0];
-    if(kd&&Math.hypot(kd.x-b.x,kd.y-b.y)<12){if(Math.hypot(kd.x-b.x,kd.y-b.y)<1.1){b.rv=kd.ok;return}if(!b.path.length||b.goKn!==kd.ok){b.goKn=kd.ok;b.path=bfs(b.x,b.y,kd.x,kd.y)}}else b.goKn=null}
+    if(kd&&Math.hypot(kd.x-b.x,kd.y-b.y)<12){if(Math.hypot(kd.x-b.x,kd.y-b.y)<1.1){b.rv=kd.ok;return}if(!b.path.length||b.goKn!==kd.ok){b.goKn=kd.ok;b.path=bfs2(b,kd.x,kd.y,kd.lv)}}else b.goKn=null}
   // البوت اللي من غير سلاح بيدوّر على واحد
   if(BIG()&&mel&&!best&&!b.goKn){const L0=b.lootI!=null?loot[b.lootI]:null;
-    if(!L0||now<L0.until){let bi=-1,bdd=40;for(let i=0;i<loot.length;i++){const L=loot[i];if(now<L.until||L.lv||L.it[0]!='w'||WP[+L.it.slice(1)].melee)continue;const d=Math.hypot(L.x-b.x,L.y-b.y);if(d<bdd){bdd=d;bi=i}}b.lootI=bi>=0?bi:null;b.path=bi>=0?bfs(b.x,b.y,loot[bi].x,loot[bi].y):[];b.stuck=0}
-    else if(Math.hypot(L0.x-b.x,L0.y-b.y)<.8){b.w=+L0.it.slice(1);L0.until=1e15;picks.push([++pickSeq,b.lootI,now]);b.lootI=null;b.path=[]}}
-  if(BIG())for(let i=0;i<loot.length;i++){const L=loot[i];if(now<L.until||L.lv||Math.abs(L.x-b.x)>.7||Math.abs(L.y-b.y)>.7)continue;const c=L.it[0],lv=+L.it[1];
+    if(!L0||now<L0.until){let bi=-1,bdd=40;for(let i=0;i<loot.length;i++){const L=loot[i];if(now<L.until||L.it[0]!='w'||WP[+L.it.slice(1)].melee)continue;const d=Math.hypot(L.x-b.x,L.y-b.y)+((L.lv|0)!==(b.lv|0)?4:0);if(d<bdd){bdd=d;bi=i}}b.lootI=bi>=0?bi:null;b.path=bi>=0?bfs2(b,loot[bi].x,loot[bi].y,loot[bi].lv):[];b.stuck=0}
+    else if((L0.lv|0)===(b.lv|0)&&Math.hypot(L0.x-b.x,L0.y-b.y)<.8){b.w=+L0.it.slice(1);L0.until=1e15;picks.push([++pickSeq,b.lootI,now]);b.lootI=null;b.path=[]}}
+  if(BIG())for(let i=0;i<loot.length;i++){const L=loot[i];if(now<L.until||(L.lv|0)!==(b.lv|0)||Math.abs(L.x-b.x)>.7||Math.abs(L.y-b.y)>.7)continue;const c=L.it[0],lv=+L.it[1];
     if(L.it.length==2&&c=='v'&&VAR[lv]>b.ar){b.ar=VAR[lv];L.until=1e15;picks.push([++pickSeq,i,now])}else if(L.it.length==2&&c=='h'&&lv>(b.hm|0)){b.hm=lv;L.until=1e15;picks.push([++pickSeq,i,now])}}
   if(best){const want=Math.atan2(best.y-b.y,best.x-b.x);let da=((want-b.a+Math.PI*3)%(Math.PI*2))-Math.PI;b.a+=da*Math.min(1,dt*6);
     b.cd-=dt;if(b.cd<=0&&Math.abs(da)<.3&&(!mel||bd<1.3)){b.cd=Math.max(.35,WP[b.w].r/1000)+Math.random()*.3;fire(b,b.w,b.ok,b.id+1,now)}
     if(!mel&&bd>3.5&&bd<7&&now>(b.gt||0)&&Math.random()<.006){b.gt=now+12000;const d=Math.min(bd,6.5);shotId++;shots.push([shotId,+b.x.toFixed(2),+b.y.toFixed(2),+b.a.toFixed(3),b.id+1,b.t,8,now,+d.toFixed(1),0]);spawnBullets(b.x,b.y,b.a,8,b.t,b.ok,d,0)}}
-  if(mel&&best&&(!b.path.length||b.chase!==best.ok)){b.chase=best.ok;b.path=bfs(b.x,b.y,best.x,best.y).slice(0,4)}
+  if(mel&&best&&(!b.path.length||b.chase!==best.ok)){b.chase=best.ok;b.path=bfs2(b,best.x,best.y,best.lv).slice(0,4)}
   if(!b.path.length||b.stuck>1.5){b.stuck=0;let tgt;
     const foes=targets.filter(e=>e.al&&foe(b,e)&&(!e.ph||e.ph=='p'));
     const Z=zone(now);
     if(Z&&Math.hypot(b.x-Z.x,b.y-Z.y)>Z.r*.7){const inZ=floors.filter(([x,y])=>Math.hypot(x+.5-Z.x,y+.5-Z.y)<Z.r*.6);tgt=inZ.length?pick(inZ):[Z.x|0,Z.y|0]}
-    else if(foes.length&&Math.random()<.45){const f=pick(foes);tgt=[f.x,f.y]}else tgt=pick(floors);
-    b.path=bfs(b.x,b.y,tgt[0],tgt[1])}
+    else if(foes.length&&Math.random()<.45){const f=pick(foes);tgt=[f.x,f.y,f.lv|0]}else if(UPC.length&&Math.random()<.25)tgt=[...pick(UPC),1];else tgt=pick(floors);
+    b.path=bfs2(b,tgt[0],tgt[1],tgt[2]|0)}
   const nx=b.path[0];if(!nx)return;const dx=nx[0]-b.x,dy=nx[1]-b.y,d=Math.hypot(dx,dy);
-  if(d<.2){b.path.shift();return}
+  if(d<.2){if(nx[2]!=null)b.lv=nx[2];b.path.shift();return}
   const sp=(best&&!mel?1.6:3)*dt,ox=b.x,oy=b.y;move(b,dx/d*Math.min(sp,d),dy/d*Math.min(sp,d));
   if(!best||mel)b.a=Math.atan2(dy,dx);
   if(Math.hypot(b.x-ox,b.y-oy)<sp*.3)b.stuck+=dt;
@@ -1339,7 +1347,7 @@ function step(dt,now){
   const wasHost=isHost;isHost=!rm||(myPeer!='me'&&hostPeer==myPeer);
   if(wasHost&&!isHost)bots=[];
   if(rm&&!isHost){const hp=rm.peers().find(p=>p.peer==hostPeer);const arr=hp&&hp.presence&&Array.isArray(hp.presence.b)?hp.presence.b:[];
-    for(const b of arr){if(!Array.isArray(b))continue;const id=num(b[0]);others.push({key:hostPeer+'/v'+id,ok:hostPeer+'/'+id,n:'بوت '+(id+1),t:Math.max(0,Math.min(63,num(b[1])|0)),x:num(b[2],1),y:num(b[3],1),a:num(b[4]),h:num(b[5]),al:b[6]?1:0,dc:num(b[7]),kb:String(b[8]||''),k:num(b[9]),w:wid(b[10]),lk:botLk(id),ar:num(b[11]),kn:b[12]?1:0,rv:typeof b[13]=='string'?b[13].slice(0,40):'',po:b[14]==1?1:0,ph:['g','b','f'].includes(b[15])?b[15]:'p',lv:0,bot:true,car:null})}}
+    for(const b of arr){if(!Array.isArray(b))continue;const id=num(b[0]);others.push({key:hostPeer+'/v'+id,ok:hostPeer+'/'+id,n:'بوت '+(id+1),t:Math.max(0,Math.min(63,num(b[1])|0)),x:num(b[2],1),y:num(b[3],1),a:num(b[4]),h:num(b[5]),al:b[6]?1:0,dc:num(b[7]),kb:String(b[8]||''),k:num(b[9]),w:wid(b[10]),lk:botLk(id),ar:num(b[11]),kn:b[12]?1:0,rv:typeof b[13]=='string'?b[13].slice(0,40):'',po:b[14]==1?1:0,ph:['g','b','f'].includes(b[15])?b[15]:'p',lv:b[16]==1?1:0,bot:true,car:null})}}
   if(rm&&!isHost){const hp=rm.peers().find(p=>p.peer==hostPeer),mt=hp&&hp.presence&&hp.presence.mt;
     if(Array.isArray(mt)){if(['big','arc','arena'].includes(mt[8])&&mt[8]!==mode){setMode(mt[8]);if(SOLO())me.t=0}if(num(mt[9])>=2&&num(mt[9])<=100)MAXP=num(mt[9]);if(mt[5]!=='arena')MSZ=sizeFor();const mk=MAPS[mt[5]]?mt[5]:mapKind,td=mt[6]=='day'?'day':mt[6]=='night'?'night':tod;tod=td;if(mk!==mapKind){genMap(mk);bullets.length=0;spawnAt(me)}
       if(num(mt[7])>0)M.dur=num(mt[7])*1000;if(['big','arc','arena'].includes(mt[8])&&mt[8]!==mode){setMode(mt[8]);if(SOLO())me.t=0}if([1,2,4].includes(num(mt[10]))&&num(mt[10])!==SQN){SQN=num(mt[10]);setMode(mode)}if(num(mt[9])>=2&&num(mt[9])<=100){MAXP=num(mt[9]);PER=Math.ceil(MAXP/2)}{const sz=sizeFor();if(sz!==MSZ&&mt[5]!=='arena'){MSZ=sz;genMap(mapKind);bullets.length=0;busC=null;setupLoot();spawnAt(me)}}
@@ -1427,7 +1435,7 @@ function step(dt,now){
   for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
     let dead=b.life<=0||(b.lv?upAt(b.x,b.y)==1:blocksBullet(b.x,b.y));
     const HR=v=>WP[b.w].melee?.7:v.po==1?.36:.45;
-    if(!dead)for(const v of locals){const hp=v===me?leanPt(me):v;if(v.al&&bulletHits(b,v)&&levelHit(b,v)&&Math.hypot(hp.x-b.x,hp.y-b.y)<HR(v)){dead=true;if(!WP[b.w].ex&&hurt(v,WP[b.w].d,b.o,now)&&v==me)toast('اتقتلت!');break}}
+    if(!dead)for(const v of locals){const hp=v===me?leanPt(me):v;if(v.al&&bulletHits(b,v)&&levelHit(b,v)&&Math.hypot(hp.x-b.x,hp.y-b.y)<HR(v)){dead=true;if(!WP[b.w].ex&&hurt(v,WP[b.w].d*(String(b.o).includes('/')?.6:1),b.o,now)&&v==me)toast('اتقتلت!');break}}
     if(!dead)for(const v of others){if(v.al&&bulletHits(b,v)&&levelHit(b,v)&&Math.hypot(v.x-b.x,v.y-b.y)<HR(v)){dead=true;break}}
     if(dead){if(WP[b.w].ex){b.x-=b.vx*dt*.5;b.y-=b.vy*dt*.5;boomAt(b.x,b.y,b.o,b.t,2.6,WP[RPG].d,now,false,locals,b.lv)}bullets.splice(i,1)}}
   for(let i=booms.length-1;i>=0;i--)if(now-booms[i].t>450)booms.splice(i,1);
@@ -1441,7 +1449,7 @@ function step(dt,now){
     rm.presence({n:me.n,t:me.t,lk:save.lk,po:me.po,ju:now<me.jt?1:0,kn:me.kn?1:0,rv:me.rv||'',lv:me.lv,ph:me.ph,ln:me.ln,mt:isHost?[M.id,+Math.max(0,(M.end-now)/1000).toFixed(1),M.kt,M.over?1:0,M.over?Math.floor((now-M.overAt)/1000):0,mapKind,tod,Math.round(M.dur/1000),mode,MAXP,SQN]:null,ar:Math.round(me.ar),sp:now<me.spd?1:0,x:+me.x.toFixed(2),y:+me.y.toFixed(2),a:+me.a.toFixed(2),h:Math.round(me.h),al:me.al,k:me.k,dc:me.dc,kb:me.kb,w:myW(),
       cr:me.car!=null?[me.car,+me.x.toFixed(2),+me.y.toFixed(2),+me.a.toFixed(2)]:null,
       s:shots.slice(-30).map(s=>[s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[8]||0,s[9]||0]),pk:picks.map(p=>[p[0],p[1]]),dr:myDrops.map(d=>d.slice(0,5)),pd:pdl.map(p=>[p[0],p[1]]),
-      b:isHost?bots.map(b=>[b.id,b.t,+b.x.toFixed(bots.length>30?1:2),+b.y.toFixed(bots.length>30?1:2),+b.a.toFixed(1),Math.round(b.h),b.al,b.dc,b.kb,b.k,b.w,Math.round(b.ar),b.kn?1:0,b.rv||'',b.po||0,b.ph||'p']):null}).catch(()=>{})}
+      b:isHost?bots.map(b=>[b.id,b.t,+b.x.toFixed(bots.length>30?1:2),+b.y.toFixed(bots.length>30?1:2),+b.a.toFixed(1),Math.round(b.h),b.al,b.dc,b.kb,b.k,b.w,Math.round(b.ar),b.kn?1:0,b.rv||'',b.po||0,b.ph||'p',b.lv|0]):null}).catch(()=>{})}
   const ents=[me,...others,...(isHost?bots:[])];
   const alive=ents.filter(x=>x.al),aliveN=alive.length,sqAlive=new Set(alive.map(x=>x.t)).size,inBus=ents.filter(x=>x.al&&(x.ph=='b'||x.ph=='g')).length;
   if(BIG()){$('#sc').textContent=me.ph=='g'?'الطيارة جاية بعد '+Math.max(0,Math.ceil(GATH-e)):inBus&&e<GATH+BUSD?'في الطيارة: '+inBus+' · عايشين: '+aliveN:'عايشين: '+aliveN+(SQUAD()?' · سكوادات: '+sqAlive:'')}
