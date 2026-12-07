@@ -104,6 +104,10 @@ input:focus,button:focus-visible{outline:2px solid var(--lamp);outline-offset:2p
       <p class="note">كلكم اكتبوا نفس الكود عشان تبقوا في نفس الأوضة.</p>
     </div>
     <div id="lanBox" hidden>
+      <span class="lb">أونلاين من أي مكان</span>
+      <div class="row"><input id="oc" dir="ltr" maxlength="20" placeholder="كود الأوضة: family" autocomplete="off"><button class="btn" id="ocGo" type="button" style="background:#2fae66">ادخل</button></div>
+      <details style="margin-top:4px"><summary class="note" style="cursor:pointer">عنوان السيرفر</summary><input id="srv" dir="ltr" placeholder="https://harb-el-hara.onrender.com" autocomplete="off" style="margin-top:4px"></details>
+      <span class="lb">على نفس الواي فاي</span>
       <button class="go" id="hostBtn" type="button" style="margin-top:4px">اعمل أوضة</button>
       <span class="lb">أوض على نفس الواي فاي</span>
       <div id="rooms"><span class="note" style="margin:0">بندوّر...</span></div>
@@ -643,7 +647,7 @@ function hue(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;retu
 const ringOf=o=>SOLO()?'hsl('+hue(o.ok)+' 80% 60%)':TEAMC[o.t];
 const botLk=id=>[id%4,id%7,(id*3)%8,(id*2+1)%6,(id*2)%10,(id*3)%8,id%4,(id*5)%6];
 // ---------- الشبكة: أوضة Claude أو واي فاي ----------
-function lanNet(url){return new Promise((res,rej)=>{
+function lanNet(url,tmo){return new Promise((res,rej)=>{
   let ws;try{ws=new WebSocket(url)}catch(e){rej(e);return}
   const map=new Map();let you=null,list=[];const rebuild=()=>{list=[...map].map(([id,p])=>({peer:'p'+String(id).padStart(4,'0'),sameTab:id===you,presence:p}))};
   const n={closed:false,peers:()=>list,presence:o=>{try{if(ws.readyState==1)ws.send(JSON.stringify(o))}catch(e){}return Promise.resolve()}};
@@ -651,7 +655,7 @@ function lanNet(url){return new Promise((res,rej)=>{
     if(m.you!=null){you=m.you;map.set(you,{});rebuild();return}
     if(m.gone){map.delete(m.id);rebuild();return}
     if(m.id!=null&&m.p&&typeof m.p=='object'){map.set(m.id,m.p);rebuild()}};
-  const t=setTimeout(()=>{try{ws.close()}catch(e){}rej(new Error('timeout'))},5000);
+  const t=setTimeout(()=>{try{ws.close()}catch(e){}rej(new Error('timeout'))},tmo||5000);
   ws.onopen=()=>{clearTimeout(t);res(n)};ws.onerror=()=>{clearTimeout(t);rej(new Error('err'))};ws.onclose=()=>{n.closed=true};
 })}
 // ---------- الحالة ----------
@@ -784,6 +788,15 @@ if(LAN){
     try{const net=await lanNet('ws://'+ip+':8765');enterWait(net,'متوصل بـ '+ip)}catch(e){toast('مش لاقي أوضة على '+ip)}}
   $('#ipGo').onclick=()=>{const ip=$('#ip').value.trim().replace(/[^0-9.]/g,'');if(ip)joinIp(ip)};
   $('#solo').onclick=()=>{if(needName())enterWait(null,'لوحدك ضد البوتات')};
+  const DEF_SRV='https://harb-el-hara.onrender.com';
+  try{$('#srv').value=localStorage.getItem('srv')||DEF_SRV;$('#oc').value=localStorage.getItem('hc')||''}catch(e){$('#srv').value=DEF_SRV}
+  $('#ocGo').onclick=async()=>{if(!needName())return;const code=$('#oc').value.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20)||'family';
+    let base=$('#srv').value.trim().replace(/\/+$/,'');if(!/^https?:\/\//.test(base))base='https://'+base;
+    try{localStorage.setItem('srv',base);localStorage.setItem('hc',code)}catch(e){}
+    const url=base.replace(/^http/,'ws')+'/r/'+code,b=$('#ocGo');b.disabled=true;
+    // السيرفر المجاني بينام لو محدش لعب ربع ساعة، وبياخد حوالي دقيقة يصحى
+    for(let i=0;i<7;i++){b.textContent=i?'بنصحّي السيرفر...':'بنوصّل...';try{const net=await lanNet(url,12000);b.disabled=false;b.textContent='ادخل';enterWait(net,'أونلاين: '+code);return}catch(e){await new Promise(r=>setTimeout(r,2000))}}
+    b.disabled=false;b.textContent='ادخل';toast('مش عارف أوصل للسيرفر، اتأكد إن النت شغال')};
   $('#rooms').addEventListener('click',e=>{const b=e.target.closest('button');if(b)joinIp(b.dataset.ip,b.dataset.m)});
   let lastRooms='';
   setInterval(()=>{if(started)return;let list=[];try{list=JSON.parse(LAN.hosts())}catch(e){}
