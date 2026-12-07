@@ -19,12 +19,14 @@
    TYPE: Lalezar للعناوين + Cairo */
 :root{color-scheme:dark;--bg:#10151b;--ink:#f3efe6;--red:#e5484d;--blue:#3e9bff;--lamp:#ffd36b;--card:#1b232c;--line:#2c3743}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Cairo,Tahoma,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Cairo,Tahoma,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
+body.playing,#cv{touch-action:none}
+body.sky .rb,body.sky #sw{visibility:hidden}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:radial-gradient(circle at 50% 30%,#2a2416 0,var(--bg) 62%);z-index:5;overflow:auto;touch-action:auto}
 .card{width:min(820px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;box-shadow:0 20px 60px #0008;display:grid;grid-template-columns:220px 1fr 1fr;gap:6px 18px}
@@ -141,7 +143,7 @@ input:focus,button:focus-visible{outline:2px solid var(--lamp);outline-offset:2p
 #items .price{color:var(--lamp)}
 </style>
 <div id="wait" class="ov" hidden><div class="card waitc">
-  <header><h1>أوضة الانتظار</h1><span class="coins" id="wcode"></span></header>
+  <header><h1>أوضة الانتظار</h1><span class="coins" id="wcode"></span><button class="btn" id="wquit2" type="button" style="background:#8a2f33;min-height:38px;padding:0 16px">اخرج من الأوضة</button></header>
   <div>
     <span class="lb" id="wcount">اللي في الأوضة</span>
     <div id="wl" class="wl"></div>
@@ -1029,7 +1031,7 @@ function begin(net,label){
 let waitTimer=null,wLabel='',wKey='',gameNo=0,curRoom='';
 function backToWait(){started=false;M.over=false;document.body.classList.remove('playing');
   ['#hud','#bar','#quit','#setB','#lnL','#lnR','#net','#sw','#rl','#gb','#sb','#ride','#mm','#crb','#jpb','#adsB','#healB','#bagB','#dropB','#pkB'].forEach(q=>$(q).style.display='none');$('#bagP').hidden=true;$('#loP').hidden=true;$('#end').hidden=true;$('#msg').style.display='none';
-  bots=[];bullets.length=0;grens.length=0;smokes.length=0;drops.clear();taken.clear();myDrops=[];shots=[];picks=[];pdl=[];others=[];rpos.clear();lastDc.clear();me.al=1;me.h=100;resetKit();
+  document.body.classList.remove('sky');bots=[];bullets.length=0;grens.length=0;smokes.length=0;drops.clear();taken.clear();myDrops=[];shots=[];picks=[];pdl=[];others=[];rpos.clear();lastDc.clear();me.al=1;me.h=100;resetKit();
   for(const k in sticks)delete sticks[k];upd();$('#wait').hidden=false;wKey='';waitTimer=setInterval(waitTick,250);waitTick();if(window.frState)frState()}
 function npVal(){let v=parseInt($('#np').value,10);if(!(v>=2))v=2;if(v>20)v=20;return v}
 $('#npm').onclick=()=>{$('#np').value=Math.max(2,npVal()-1)};$('#npp').onclick=()=>{$('#np').value=Math.min(20,npVal()+1)};
@@ -1060,6 +1062,11 @@ $('#openSet').onclick=openSet;$('#setB').onclick=openSet;$('#closeSet').onclick=
 $('#editL').onclick=()=>editLayout(true);$('#resetL').onclick=()=>{save.set.lay={};persist();resize();toast('رجعت زي الأول')};
 $('#toWait').onclick=()=>{if(started)backToWait()};
 $('#start').onclick=startFromWait;
+$('#wquit2').onclick=()=>$('#wquit').click();
+// زرار الرجوع في الموبايل
+window.onBack=()=>{if(editing){editLayout(false);return true}if(!$('#set').hidden){$('#set').hidden=true;return true}if(!$('#bagP').hidden){$('#bagP').hidden=true;return true}
+  for(const[o,c]of[['#shop','#closeShop'],['#stats','#closeSt'],['#fr','#closeFr']])if(!$(o).hidden){$(c).click();return true}
+  if(started||!$('#wait').hidden){$('#wquit').click();return true}return false};
 $('#wquit').onclick=()=>{try{LAN&&LAN.stop()}catch(e){}try{sessionStorage.setItem('noIntro','1')}catch(e){}location.reload()};
 $('#solo2').onclick=()=>{if(needName())enterWait(null,'لوحدك ضد البوتات')};
 $('#go').onclick=async()=>{
@@ -1426,6 +1433,7 @@ function step(dt,now){
   $('#bst').style.display=me.bo>0?'block':'none';$('#bst i').style.width=me.bo+'%';
   $('#crb').textContent=me.po==1?'قوم':'اقعد';
   $('#gb').textContent='قنبلة '+(me.inv.gren|0);$('#gb').style.opacity=me.inv.gren>0?1:.4;$('#sb').textContent='دخان '+(me.inv.smk|0);$('#sb').style.opacity=me.inv.smk>0?1:.4;
+  document.body.classList.toggle('sky',me.al&&(me.ph=='b'||me.ph=='f')&&!M.over);
   const play=me.al&&me.ph=='p'&&!M.over,disp=(id,v)=>{const el=$(id),d=v?'block':'none';if(el.style.display!==d)el.style.display=d};
   disp('#dropB',BIG()&&me.al&&me.ph=='b'&&e>GATH+1&&!M.over);
   disp('#pkB',play&&!!me.pkT);if(me.pkT)$('#pkB').textContent='خد '+WP[+me.pkT.it.slice(1)].n+(coarse?'':' (E)');
@@ -1517,7 +1525,7 @@ function drawBus(B,TS,ox,oy,now){const x=B.x*TS-ox,y=B.y*TS-oy,L=TS*6.4;if(x<-L*
   const body=c=>{c.beginPath();c.moveTo(L*.5,0);c.quadraticCurveTo(L*.46,-L*.06,L*.34,-L*.065);c.lineTo(-L*.4,-L*.05);c.lineTo(-L*.5,-L*.02);c.lineTo(-L*.5,L*.02);c.lineTo(-L*.4,L*.05);c.lineTo(L*.34,L*.065);c.quadraticCurveTo(L*.46,L*.06,L*.5,0);c.closePath()};
   const wing=c=>{c.beginPath();c.moveTo(L*.12,-L*.05);c.lineTo(-L*.08,-L*.5);c.lineTo(-L*.18,-L*.5);c.lineTo(-L*.1,-L*.05);c.moveTo(L*.12,L*.05);c.lineTo(-L*.08,L*.5);c.lineTo(-L*.18,L*.5);c.lineTo(-L*.1,L*.05);c.moveTo(-L*.36,-L*.04);c.lineTo(-L*.46,-L*.18);c.lineTo(-L*.5,-L*.18);c.lineTo(-L*.47,-L*.03);c.moveTo(-L*.36,L*.04);c.lineTo(-L*.46,L*.18);c.lineTo(-L*.5,L*.18);c.lineTo(-L*.47,L*.03)};
   // ضل الطيارة على الأرض بعيد عنها عشان تبان عالية
-  cx.save();cx.translate(x+TS*2.2,y+TS*2.8);cx.rotate(B.a);cx.fillStyle='#0004';body(cx);cx.fill();wing(cx);cx.fill();cx.restore();
+  cx.save();cx.translate(x+TS*4.5,y+TS*5.5);cx.rotate(B.a);cx.scale(.8,.8);cx.fillStyle='#0003';body(cx);cx.fill();wing(cx);cx.fill();cx.restore();
   cx.save();cx.translate(x,y);cx.rotate(B.a);cx.fillStyle='#d9dde2';cx.strokeStyle='#5b6470';cx.lineWidth=2;wing(cx);cx.fill();cx.stroke();
   cx.fillStyle='#4a5563';for(const sg of[-1,1])for(const k of[.2,.35]){cx.beginPath();cx.ellipse(-L*.02,sg*L*k,L*.05,L*.022,0,0,7);cx.fill()}
   body(cx);cx.fillStyle='#f4f5f7';cx.fill();cx.stroke();cx.fillStyle='#e5484d';cx.fillRect(-L*.4,-L*.012,L*.74,L*.024);
@@ -1610,9 +1618,12 @@ function draw(now){
   for(const H of HS){if(vu===H.id||!hOn(H))continue;if(vh===H.id){if(H.bal)drawBalcony(H,TS,ox,oy,.3);continue}drawRoof(H,TS,ox,oy);
     if(night){const B=H.bal;cx.fillStyle=powerCut(now)?'rgba(5,9,22,.72)':'rgba(10,18,40,.5)';cx.fillRect(H.x*TS-ox,H.y*TS-oy,H.w*TS,H.h*TS);if(B)cx.fillRect(B.x*TS-ox,B.y*TS-oy,B.w*TS,B.h*TS)}}
   for(const A of airList(now))drawAir(A,TS,ox,oy,now);
+  if(me.al&&(me.ph=='b'||me.ph=='f')){const k=me.ph=='b'?1:Math.max(0,Math.min(1,(me.fe-now)/6500));if(k>0){cx.fillStyle='rgba(200,222,255,'+(.22*k)+')';cx.fillRect(0,0,VW,VH);
+    for(let i=0;i<16;i++){const sp=18+hash2(i,3.3)*30,R=(90+hash2(i,7.7)*140)*(.6+k*.6),x=((hash2(i,1.1)*(VW+600)+now/1000*sp)%(VW+600))-300,y=hash2(i,5.5)*VH;cx.fillStyle='rgba(255,255,255,'+(.38*k)+')';
+      for(let j=0;j<5;j++){cx.beginPath();cx.arc(x+(j-2)*R*.42,y+Math.sin(j*1.7+i)*R*.15,R*(.35+.15*Math.cos(j*2.1+i)),0,7);cx.fill()}}}}
   // صحابك ظاهرين دايماً بأساميهم، العدو بيظهر بس لو شايفه ومن غير اسم
   const u=TS*.42,list=[];
-  for(const o of ents){if(!o.al||o.car!=null||o.ph=='b')continue;const mate=!foe(me,o);if(!mate&&o.ph!='f'&&!vis(o))continue;if(mate&&!SOLO()&&(o.lv|0)!==(VV.lv|0)&&!canSee(VV,o,40)&&hidAt(o.x,o.y)>=0)continue;list.push([o,mate])}
+  for(const o of ents){if(!o.al||o.car!=null||o.ph=='b')continue;const mate=!foe(me,o);if(!mate&&(o.ph=='f'||!vis(o)))continue;if(mate&&!SOLO()&&(o.lv|0)!==(VV.lv|0)&&!canSee(VV,o,40)&&hidAt(o.x,o.y)>=0)continue;list.push([o,mate])}
   if(me.al&&me.car==null&&me.ph!='b')list.push([{...me,lk:save.lk,w:myW(),ju:now<me.jt?1:0},true,true]);
   list.sort((a,b)=>(a[0].ph=='f')-(b[0].ph=='f')||(a[0].lv|0)-(b[0].lv|0)||a[0].y-b[0].y);
   for(const[o,mate,self]of list){const k=self?'me':o.key,pp=walkPrev.get(k),mvng=pp?Math.hypot(pp[0]-o.x,pp[1]-o.y)>.004:false;walkPrev.set(k,[o.x,o.y]);
