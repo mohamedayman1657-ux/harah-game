@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.harah.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.harah.game'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        versionName "1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+
+    // مفتاح ثابت عشان كل نسخة جديدة تتثبت فوق القديمة من غير ما تمسحها
+    signingConfigs {
+        family {
+            storeFile file('harah.keystore')
+            storePassword 'harah1234'
+            keyAlias 'harah'
+            keyPassword 'harah1234'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.family }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.family
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
